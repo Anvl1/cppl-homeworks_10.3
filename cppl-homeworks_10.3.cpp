@@ -1,7 +1,8 @@
 #include <iostream>
+#include <stdexcept> // Для использования std::runtime_error
 
 template <typename T>
-class UniquePtr 
+class UniquePtr
 {
 public:
     // Конструктор, принимающий сырой указатель
@@ -11,14 +12,26 @@ public:
     UniquePtr(const UniquePtr&) = delete;
     UniquePtr& operator=(const UniquePtr&) = delete;
 
-    // Перегрузка оператора * для получения объекта
-    T& operator*() const 
+    // Перегрузка оператора * для получения объекта с проверкой на nullptr
+    T& operator*() const
     {
-        return *m_ptr;
+        if (m_ptr == nullptr) { // Проверка на nullptr
+            throw std::runtime_error("Dereferencing a nullptr"); // Исключение в случае разыменования nullptr
+        }
+        return *m_ptr; // Возврат разыменованного указателя
+    }
+
+    // Оператор доступа к членам
+    T* operator->() const
+    {
+        if (m_ptr == nullptr) { // Проверка на nullptr
+            throw std::runtime_error("Accessing members of a nullptr"); // Исключение в случае обращения к членам nullptr
+        }
+        return m_ptr; // Возврат указателя для доступа к членам
     }
 
     // Метод release, который освобождает владение и возвращает сырой указатель
-    T* release() 
+    T* release()
     {
         T* temp = m_ptr;
         m_ptr = nullptr; // Устанавливаем указатель в nullptr, чтобы избежать двойного освобождения
@@ -26,7 +39,7 @@ public:
     }
 
     // Деструктор
-    ~UniquePtr() 
+    ~UniquePtr()
     {
         delete m_ptr; // Освобождаем ресурс, если он был выделен
     }
